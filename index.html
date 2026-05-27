@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEON SNAKE - Retro-Modern Arcade</title>
+  <!-- SEO & Icons -->
+  <meta name="description" content="A premium retro-modern Snake game featuring neon styling, synthesised Web Audio effects, multiple difficulties, and power-up modifiers.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="theme-purple">
+  <!-- Glowing Background Grid -->
+  <div class="grid-background"></div>
+  <div class="glow-orb orb-1"></div>
+  <div class="glow-orb orb-2"></div>
+
+  <div class="game-container">
+    <!-- Header/HUD -->
+    <header class="game-header">
+      <div class="title-container">
+        <h1 id="game-title" class="neon-text">NEON <span class="highlight">SNAKE</span></h1>
+        <p class="tagline">Retro Arcade Experience</p>
+      </div>
+
+      <div class="hud-scores">
+        <div class="score-card">
+          <span class="label">SCORE</span>
+          <span id="current-score" class="value mono">0000</span>
+        </div>
+        <div class="score-card highlight-card">
+          <span class="label">HIGH SCORE</span>
+          <span id="high-score" class="value mono">0000</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Game Area -->
+    <main class="game-body">
+      <!-- Left Sidebar: Controls & Info -->
+      <aside class="sidebar-left glass-card">
+        <div class="card-section">
+          <h2>SETTINGS</h2>
+          
+          <div class="setting-item">
+            <span class="setting-label">DIFFICULTY</span>
+            <div class="difficulty-toggle select-group">
+              <button class="btn-select active" id="diff-easy" data-speed="140">EASY</button>
+              <button class="btn-select" id="diff-medium" data-speed="100">MEDIUM</button>
+              <button class="btn-select" id="diff-hard" data-speed="65">HARD</button>
+            </div>
+          </div>
+
+          <div class="setting-item">
+            <span class="setting-label">COLOR THEME</span>
+            <div class="theme-selector">
+              <button class="theme-dot theme-purple-dot active" data-theme="purple" title="Cyberpunk Purple"></button>
+              <button class="theme-dot theme-blue-dot" data-theme="blue" title="Neon Blue"></button>
+              <button class="theme-dot theme-emerald-dot" data-theme="emerald" title="Emerald Green"></button>
+              <button class="theme-dot theme-sunset-dot" data-theme="sunset" title="Sunset Orange"></button>
+            </div>
+          </div>
+
+          <div class="setting-item">
+            <span class="setting-label">AUDIO EFFECTS</span>
+            <button id="sound-toggle" class="btn-icon">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+                <path d="M12 3v18l-6-6H2V9h4l6-6zm3 9c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM12 4.44v1.8c2.28.71 4 2.85 4 5.39s-1.72 4.68-4 5.39v1.8c3.27-.75 6-3.72 6-7.19s-2.73-6.44-6-7.19z"/>
+              </svg>
+              <span>SOUNDS ON</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="card-section controls-info">
+          <h2>CONTROLS</h2>
+          <div class="key-legend">
+            <div class="key-row"><kbd>W</kbd> / <kbd>↑</kbd> <span>Move Up</span></div>
+            <div class="key-row"><kbd>A</kbd> / <kbd>←</kbd> <span>Move Left</span></div>
+            <div class="key-row"><kbd>S</kbd> / <kbd>↓</kbd> <span>Move Down</span></div>
+            <div class="key-row"><kbd>D</kbd> / <kbd>→</kbd> <span>Move Right</span></div>
+            <div class="key-row"><kbd>Space</kbd> / <kbd>P</kbd> <span>Pause Game</span></div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Center: The Canvas & Modals -->
+      <div class="canvas-container glass-card">
+        <canvas id="game-canvas" width="600" height="600"></canvas>
+
+        <!-- Overlay: Welcome / Start Screen -->
+        <div id="modal-start" class="canvas-overlay active">
+          <div class="overlay-content">
+            <div class="arcade-logo">
+              <span class="pulse-text">PRESS ANY KEY TO START</span>
+            </div>
+            <button id="btn-start" class="btn-primary pulse-btn">START GAME</button>
+            <p class="hint">Use Arrow Keys or WASD to navigate. Eat green burgers (+1 pt), avoid red burgers (-1 pt), and catch power-ups!</p>
+          </div>
+        </div>
+
+        <!-- Overlay: Paused Screen -->
+        <div id="modal-paused" class="canvas-overlay">
+          <div class="overlay-content">
+            <h2 class="neon-text">GAME PAUSED</h2>
+            <p>Ready to jump back in?</p>
+            <button id="btn-resume" class="btn-primary">RESUME</button>
+          </div>
+        </div>
+
+        <!-- Overlay: Game Over Screen -->
+        <div id="modal-gameover" class="canvas-overlay">
+          <div class="overlay-content">
+            <h2 class="neon-text critical">GAME OVER</h2>
+            <p class="final-score-text">Final Score: <span id="final-score" class="mono">0</span></p>
+            
+            <div class="stats-grid">
+              <div class="stat-box">
+                <span class="stat-label">FOOD EATEN</span>
+                <span id="stat-food" class="stat-value mono">0</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-label">TIME ALIVE</span>
+                <span id="stat-time" class="stat-value mono">0s</span>
+              </div>
+            </div>
+
+            <button id="btn-restart" class="btn-primary pulse-btn">PLAY AGAIN</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Sidebar: Active Power-ups & Legend -->
+      <aside class="sidebar-right glass-card">
+        <div class="card-section">
+          <h2>POWER-UPS</h2>
+          
+          <div class="powerup-status-list">
+            <div id="status-speed" class="powerup-status-item disabled">
+              <span class="indicator speed-dot"></span>
+              <div class="status-details">
+                <span class="status-title">Speed Multiplier</span>
+                <span class="status-timer">Inactive</span>
+              </div>
+            </div>
+
+            <div id="status-shield" class="powerup-status-item disabled">
+              <span class="indicator shield-dot"></span>
+              <div class="status-details">
+                <span class="status-title">Ghost Shield</span>
+                <span class="status-timer">Inactive</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-section">
+          <h2>LEGEND</h2>
+          <div class="legend-grid">
+            <div class="legend-item">
+              <span class="legend-food green-burger"></span>
+              <div>
+                <strong>Green Burger</strong>
+                <p>Eat to gain (+1 pt)</p>
+              </div>
+            </div>
+            <div class="legend-item">
+              <span class="legend-food red-burger"></span>
+              <div>
+                <strong>Red Burger</strong>
+                <p>Avoid! Loses point (-1 pt)</p>
+              </div>
+            </div>
+            <div class="legend-item">
+              <span class="legend-food gold-food"></span>
+              <div>
+                <strong>Golden Burger</strong>
+                <p>Gives double points (+2 pts)</p>
+              </div>
+            </div>
+            <div class="legend-item">
+              <span class="legend-food speed-food"></span>
+              <div>
+                <strong>Speed Burger</strong>
+                <p>Super Speed, x2 score multiplier</p>
+              </div>
+            </div>
+            <div class="legend-item">
+              <span class="legend-food shield-food"></span>
+              <div>
+                <strong>Shield Burger</strong>
+                <p>Ghost shield protection</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Mobile Virtual Gamepad -->
+    <div class="mobile-controls">
+      <button class="control-btn ctrl-up" id="ctrl-up" aria-label="Up">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+          <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z"/>
+        </svg>
+      </button>
+      <div class="horizontal-controls">
+        <button class="control-btn ctrl-left" id="ctrl-left" aria-label="Left">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+            <path d="M15.41 16.59L10.83 12l4.58-4.59L14 6l-6 6 6 6z"/>
+          </svg>
+        </button>
+        <button class="control-btn ctrl-pause" id="ctrl-pause" aria-label="Pause">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+            <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+          </svg>
+        </button>
+        <button class="control-btn ctrl-right" id="ctrl-right" aria-label="Right">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+            <path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6z"/>
+          </svg>
+        </button>
+      </div>
+      <button class="control-btn ctrl-down" id="ctrl-down" aria-label="Down">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+          <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6z"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <footer class="game-footer">
+    <p>&copy; 2026 Neon Snake Retro Arcade. Built with HTML5, Vanilla CSS, and JS Synth.</p>
+  </footer>
+
+  <script src="game.js"></script>
+</body>
+</html>
